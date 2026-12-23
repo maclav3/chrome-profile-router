@@ -1,5 +1,6 @@
 """The window that asks which profile opens a link."""
 
+import math
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -13,7 +14,8 @@ from . import APP_ID, icons  # noqa: E402
 from .profiles import Profile  # noqa: E402
 
 AVATAR_PIXELS = 96
-PER_ROW = 5
+MAX_PER_ROW = 5
+NAME_CHARACTERS = 14
 
 
 class Chooser:
@@ -82,8 +84,9 @@ class Chooser:
             halign=Gtk.Align.CENTER,
             margin_top=12,
         )
+        per_row = columns(len(buttons))
         for index, button in enumerate(buttons):
-            grid.attach(button, index % PER_ROW, index // PER_ROW, 1, 1)
+            grid.attach(button, index % per_row, index // per_row, 1, 1)
         body.append(grid)
         return body
 
@@ -100,10 +103,16 @@ class Chooser:
         image = Gtk.Image.new_from_paintable(Gdk.Texture.new_from_filename(str(file)))
         image.set_pixel_size(AVATAR_PIXELS)
         content.append(image)
-        content.append(Gtk.Label(label=profile.name, css_classes=["heading"]))
+        name = Gtk.Label(
+            label=profile.name,
+            css_classes=["heading"],
+            ellipsize=Pango.EllipsizeMode.END,
+            max_width_chars=NAME_CHARACTERS,
+        )
+        content.append(name)
         if number <= 9:
             content.append(Gtk.Label(label=str(number), css_classes=["dim-label", "caption"]))
-        button = Gtk.Button(child=content, css_classes=["flat"])
+        button = Gtk.Button(child=content, css_classes=["flat"], tooltip_text=profile.name)
         button.connect("clicked", lambda _button: self._pick(profile))
         return button
 
@@ -129,6 +138,12 @@ class Chooser:
         renderer.render_texture(drawing.to_node(), None).save_to_png(str(target))
         self.window.close()
         return GLib.SOURCE_REMOVE
+
+
+def columns(count: int) -> int:
+    """Return how many avatars go in a row, so that the rows are about equal."""
+    rows = math.ceil(count / MAX_PER_ROW)
+    return math.ceil(count / rows)
 
 
 def _text(text: str, style: str, **options: object) -> Gtk.Label:
