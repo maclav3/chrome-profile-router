@@ -25,8 +25,21 @@ def test_the_real_xdg_settings_accepts_the_launcher(
     assert desktop._default_browser() == desktop.LAUNCHER
 
 
-@pytest.mark.parametrize(
-    ("program", "expected"), [("/a/b", "Exec=/a/b %U"), ("/a b/c", 'Exec="/a b/c" %U')]
-)
-def test_program_is_quoted_only_when_needed(program: str, expected: str) -> None:
-    assert expected in desktop.launcher(Path(program), Path("/icon.png")).splitlines()
+def test_program_path_with_a_space_is_refused() -> None:
+    with pytest.raises(desktop.DesktopError, match="space"):
+        desktop.launcher(Path("/a b/chrome-profile-router"), Path("/icon.png"))
+
+
+def test_missing_xdg_settings_is_explained(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PATH", "")
+    with pytest.raises(desktop.DesktopError, match="xdg-utils"):
+        desktop._default_browser()
+
+
+def test_refused_browser_is_explained(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = tmp_path / "xdg-settings"
+    fake.write_text("#!/bin/sh\necho no such browser >&2\nexit 2\n")
+    fake.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path))
+    with pytest.raises(desktop.DesktopError, match="gone.desktop.*no such browser"):
+        desktop._set_default_browser("gone.desktop")

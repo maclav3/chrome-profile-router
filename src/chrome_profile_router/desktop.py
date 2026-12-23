@@ -12,15 +12,20 @@ LAUNCHER = f"{APP_ID}.desktop"
 CHROME_LAUNCHER = "google-chrome.desktop"
 
 
+class DesktopError(Exception):
+    """The desktop cannot use the router as the default browser."""
+
+
 def install(program: Path, profiles: Sequence[Profile]) -> None:
     data = paths.data_dir()
-    data.mkdir(parents=True, exist_ok=True)
     icon = data / "icon.png"
+    text = launcher(program, icon)
+    data.mkdir(parents=True, exist_ok=True)
     icons.dock_icon(profiles).save(icon)
 
     launchers = paths.launcher_dir()
     launchers.mkdir(parents=True, exist_ok=True)
-    (launchers / LAUNCHER).write_text(launcher(program, icon), encoding="utf-8")
+    (launchers / LAUNCHER).write_text(text, encoding="utf-8")
     _refresh(launchers)
 
     before = _default_browser()
@@ -44,15 +49,16 @@ def uninstall() -> str:
 
 
 def launcher(program: Path, icon: Path) -> str:
-    # xdg-settings cannot read quotes here, so use them only for a path with spaces.
-    command = f'"{program}"' if " " in str(program) else str(program)
+    # A path with a space needs quotes, and xdg-settings cannot read quotes.
+    if " " in str(program):
+        raise DesktopError(f"The path of the program must not have a space: {program}")
     return f"""\
 [Desktop Entry]
 Version=1.0
 Type=Application
 Name=Chrome Profile Router
 Comment=Opens each link in the Chrome profile that its address calls for
-Exec={command} %U
+Exec={program} %U
 Icon={icon}
 Terminal=false
 NoDisplay=true
@@ -67,12 +73,23 @@ def _previous() -> Path:
 
 
 def _default_browser() -> str:
-    command = ["xdg-settings", "get", "default-web-browser"]
-    return subprocess.run(command, capture_output=True, text=True).stdout.strip()
+    return _xdg_settings("get", "default-web-browser")
 
 
 def _set_default_browser(name: str) -> None:
-    subprocess.run(["xdg-settings", "set", "default-web-browser", name], check=True)
+    _xdg_settings("set", "default-web-browser", name)
+
+
+def _xdg_settings(*arguments: str) -> str:
+    command = ["xdg-settings", *arguments]
+    try:
+        result = subprocess.run(command, capture_output=True, text=True)
+    except FileNotFoundError as error:
+        raise DesktopError("xdg-settings is missing. Install the package xdg-utils.") from error
+    if result.returncode:
+        detail = result.stderr.strip() or f"exit status {result.returncode}"
+        raise DesktopError(f"`{' '.join(command)}` failed: {detail}")
+    return result.stdout.strip()
 
 
 def _refresh(launchers: Path) -> None:

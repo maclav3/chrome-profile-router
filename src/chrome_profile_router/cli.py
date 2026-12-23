@@ -1,7 +1,6 @@
 """The command line. The desktop also starts the router here, with links."""
 
 import os
-import subprocess
 import sys
 import traceback
 from collections.abc import Sequence
@@ -27,9 +26,9 @@ def main() -> None:
     except (
         chrome.ChromeNotFound,
         config.ConfigError,
+        desktop.DesktopError,
         ProfilesError,
         OSError,
-        subprocess.CalledProcessError,
     ) as error:
         sys.exit(f"chrome-profile-router: {error}")
 
