@@ -11,6 +11,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       matrix:
         python-version: ["3.11", "3.12", "3.13", "3.14"]
@@ -25,8 +26,23 @@ jobs:
       - run: ruff format --check .
       - run: pytest
 
+  window:
+    # The system Python, with the GTK packages of the system, as users have it.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GSK_RENDERER: cairo
+    steps:
+      - uses: actions/checkout@v7
+      - run: >
+          sudo apt-get update && sudo apt-get install -y
+          xdg-utils xvfb dbus-daemon python3-venv python3-gi gir1.2-adw-1
+      - run: python3 -m venv --system-site-packages .venv
+      - run: .venv/bin/pip install ".[dev]"
+      - run: dbus-run-session -- xvfb-run -a .venv/bin/pytest --window
+
   release:
-    needs: test
+    needs: [test, window]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     concurrency: release

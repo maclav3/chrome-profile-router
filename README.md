@@ -91,6 +91,7 @@ Available tasks (requires [Taskfile](https://taskfile.dev/)):
 - `task fmt` - Format code
 - `task lint` - Lint code
 - `task test` - Run the tests
+- `task test-window` - Run the tests, and also open the real window for a moment
 - `task install` - Install the package locally
 
 ## Licence

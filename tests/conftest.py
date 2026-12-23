@@ -5,6 +5,17 @@ import pytest
 from PIL import Image
 
 
+def pytest_addoption(parser: pytest.Parser) -> None:
+    parser.addoption("--window", action="store_true", help="also open the real window")
+
+
+@pytest.fixture
+def window(request: pytest.FixtureRequest) -> None:
+    """Skip the test unless the run may open windows on the screen."""
+    if not request.config.getoption("--window"):
+        pytest.skip("opens a window, so it needs --window")
+
+
 @pytest.fixture
 def chrome_data(tmp_path: Path) -> Path:
     """A Chrome data directory with a built-in avatar, a photo and no picture."""

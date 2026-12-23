@@ -29,6 +29,12 @@ tasks:
     cmds:
       - .venv/bin/pytest
 
+  test-window:
+    desc: Run the tests, and also open the real window for a moment
+    deps: [venv]
+    cmds:
+      - .venv/bin/pytest --window
+
   install:
     desc: Install the package locally
     cmds:
