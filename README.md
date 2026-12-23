@@ -89,7 +89,7 @@ again to redraw it after you change a profile.
 Available tasks (requires [Taskfile](https://taskfile.dev/)):
 
 - `task fmt` - Format code
-- `task lint` - Lint code
+- `task lint` - Lint code and check the type hints
 - `task test` - Run the tests
 - `task test-window` - Run the tests, and also open the real window for a moment
 - `task install` - Install the package locally

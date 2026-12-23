@@ -89,7 +89,7 @@ def _targets(urls: Sequence[str]) -> dict[Profile | None, list[str]]:
         choice = _ask(plan.undecided, in_order(profiles, settings.order), problems + plan.problems)
         if choice:
             plan.add(choice, plan.undecided)
-    return {**plan.by_profile}
+    return {profile: links for profile, links in plan.by_profile.items()}
 
 
 def _ask(

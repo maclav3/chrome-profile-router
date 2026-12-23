@@ -19,8 +19,8 @@ def picture(profile: Profile, size: int = AVATAR_SIZE) -> Image.Image:
     """Return the square picture of a profile, or its initial on its colour."""
     if profile.picture:
         try:
-            with Image.open(profile.picture) as image:
-                return ImageOps.fit(image.convert("RGBA"), (size, size), Image.Resampling.LANCZOS)
+            with Image.open(profile.picture) as file:
+                return ImageOps.fit(file.convert("RGBA"), (size, size), Image.Resampling.LANCZOS)
         except OSError:
             pass  # a damaged file: draw the initial instead
     image = Image.new("RGBA", (size, size), (*profile.colour, 255))
@@ -29,7 +29,7 @@ def picture(profile: Profile, size: int = AVATAR_SIZE) -> Image.Image:
         profile.name[:1].upper(),
         fill="white",
         anchor="mm",
-        font=ImageFont.load_default(size * 0.5),
+        font=ImageFont.load_default(size // 2),
     )
     return image
 
@@ -74,7 +74,7 @@ def dock_icon(profiles: Sequence[Profile]) -> Image.Image:
         layer.alpha_composite(image, (int(x), int(y)))
         mask = Image.new("L", canvas.size, 0)
         ImageDraw.Draw(mask).pieslice(
-            (margin, margin, size - margin, size - margin), start, start + span, fill=255
+            ((margin, margin), (size - margin, size - margin)), start, start + span, fill=255
         )
         canvas.paste(layer, (0, 0), mask)
 

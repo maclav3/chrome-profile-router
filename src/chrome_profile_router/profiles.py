@@ -77,7 +77,7 @@ def _profile(chrome_data: Path, directory: str, info: dict[str, Any]) -> Profile
 
 def _picture(chrome_data: Path, directory: str, info: dict[str, Any]) -> Path | None:
     if info.get("use_gaia_picture") and info.get("gaia_picture_file_name"):
-        photo = chrome_data / directory / info["gaia_picture_file_name"]
+        photo = chrome_data / directory / str(info["gaia_picture_file_name"])
         if photo.is_file():
             return photo
     number = re.search(r"\d+$", info.get("avatar_icon", ""))

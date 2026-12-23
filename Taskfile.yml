@@ -22,6 +22,7 @@ tasks:
     cmds:
       - .venv/bin/ruff check .
       - .venv/bin/ruff format --check .
+      - .venv/bin/mypy
 
   test:
     desc: Run the tests

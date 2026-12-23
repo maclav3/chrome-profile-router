@@ -151,7 +151,7 @@ class Chooser:
         renderer = self.window.get_renderer()
         renderer.render_texture(drawing.to_node(), None).save_to_png(str(target))
         self.window.close()
-        return GLib.SOURCE_REMOVE
+        return False  # GLib must not call this again
 
 
 def columns(count: int) -> int:
