@@ -55,3 +55,30 @@ def test_install_stops_when_the_window_cannot_load(
     with pytest.raises(desktop.DesktopError, match="--system-site-packages"):
         desktop.install(tmp_path / "chrome-profile-router", [Profile("Default", "Home")])
     assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize(
+    "started",
+    [
+        pytest.param("bin/chrome-profile-router", id="program"),
+        pytest.param("lib/__main__.py", id="python_m"),
+    ],
+)
+def test_program_is_found(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, started: str) -> None:
+    program = tmp_path / "bin" / "chrome-profile-router"
+    for file in (program, tmp_path / "lib" / "__main__.py"):
+        file.parent.mkdir(exist_ok=True)
+        file.write_text("")
+    program.chmod(0o755)
+    monkeypatch.setattr(sys, "argv", [str(tmp_path / started)])
+    monkeypatch.setattr(sys, "executable", str(tmp_path / "bin" / "python"))
+    assert desktop.program() == program
+
+
+def test_program_that_is_not_installed_is_explained(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sys, "argv", [str(tmp_path / "__main__.py")])
+    monkeypatch.setattr(sys, "executable", str(tmp_path / "python"))
+    with pytest.raises(desktop.DesktopError, match="pipx"):
+        desktop.program()

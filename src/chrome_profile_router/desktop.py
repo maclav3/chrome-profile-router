@@ -1,8 +1,10 @@
 """Make the router the default browser of a Linux desktop, and undo that."""
 
 import importlib
+import os
 import shutil
 import subprocess
+import sys
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -48,6 +50,15 @@ def uninstall() -> str:
     for directory in (paths.data_dir(), paths.cache_dir()):
         shutil.rmtree(directory, ignore_errors=True)
     return current
+
+
+def program() -> Path:
+    """Return the file that the desktop must start."""
+    # After `python -m`, the first argument is a module. The program is then next to Python.
+    for candidate in (Path(sys.argv[0]), Path(sys.executable).with_name(paths.NAME)):
+        if candidate.name == paths.NAME and os.access(candidate, os.X_OK):
+            return candidate.absolute()
+    raise DesktopError(f"Cannot find the program {paths.NAME}. Install this tool with pipx.")
 
 
 def launcher(program: Path, icon: Path) -> str:

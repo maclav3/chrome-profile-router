@@ -121,6 +121,6 @@ def _install() -> None:
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(config.starter([p.name for p in profiles]), encoding="utf-8")
     settings = config.load(file)
-    desktop.install(Path(sys.argv[0]).absolute(), in_order(profiles, settings.order))
+    desktop.install(desktop.program(), in_order(profiles, settings.order))
     print("Chrome Profile Router is the default browser now.")
     print(f"Write your rules in {file}.")
