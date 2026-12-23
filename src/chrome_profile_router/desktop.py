@@ -1,5 +1,6 @@
 """Make the router the default browser of a Linux desktop, and undo that."""
 
+import importlib
 import shutil
 import subprocess
 from collections.abc import Sequence
@@ -17,6 +18,7 @@ class DesktopError(Exception):
 
 
 def install(program: Path, profiles: Sequence[Profile]) -> None:
+    _check_window()
     data = paths.data_dir()
     icon = data / "icon.png"
     text = launcher(program, icon)
@@ -66,6 +68,17 @@ Categories=Network;WebBrowser;
 MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
 StartupWMClass={APP_ID}
 """
+
+
+def _check_window() -> None:
+    """Stop when the chooser window cannot load. Its GTK packages come from the system."""
+    try:
+        importlib.import_module(".chooser", __package__)
+    except (ImportError, ValueError) as error:
+        raise DesktopError(
+            f"The chooser window cannot load: {error}. Install the GTK packages, and install "
+            "this tool with the pipx option --system-site-packages. See the README."
+        ) from error
 
 
 def _previous() -> Path:

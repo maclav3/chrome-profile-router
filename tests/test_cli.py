@@ -116,6 +116,7 @@ def test_check(capsys: pytest.CaptureFixture[str]) -> None:
     assert capsys.readouterr().out == "Work\thttps://work.test\nask\thttps://other.test\n"
 
 
+@pytest.mark.usefixtures("gtk")
 def test_install_twice_then_uninstall(tmp_path: Path) -> None:
     browser = tmp_path / "browser"
     cli.run(["install"])

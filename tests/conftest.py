@@ -1,5 +1,7 @@
 import json
+import sys
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 from PIL import Image
@@ -14,6 +16,12 @@ def window(request: pytest.FixtureRequest) -> None:
     """Skip the test unless the run may open windows on the screen."""
     if not request.config.getoption("--window"):
         pytest.skip("opens a window, so it needs --window")
+
+
+@pytest.fixture
+def gtk(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Let the window module load, also on a machine without GTK."""
+    monkeypatch.setitem(sys.modules, "chrome_profile_router.chooser", ModuleType("chooser"))
 
 
 @pytest.fixture
