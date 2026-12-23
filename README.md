@@ -15,11 +15,20 @@ it opens the link in the profile that you used last.
 
 ## Requirements
 
-- Linux with a desktop that uses `xdg-settings`. It is tested on GNOME.
-- Google Chrome
+- Linux with a desktop that uses `xdg-settings`
+- Google Chrome, installed from Google's own package
 - Python 3.11 or newer
-- GTK 4 and libadwaita 1.4 or newer, with their Python bindings. On Ubuntu and
-  Debian: `sudo apt install pipx python3-gi gir1.2-adw-1`
+- GTK 4 and libadwaita 1.4 or newer, with their Python bindings
+
+Ubuntu 24.04, Debian 13 and Fedora 40 are new enough. Install the packages:
+
+| System | Command |
+|---|---|
+| Ubuntu, Debian | `sudo apt install pipx python3-gi gir1.2-adw-1` |
+| Fedora | `sudo dnf install pipx python3-gobject libadwaita` |
+| Arch | `sudo pacman -S python-pipx python-gobject libadwaita` |
+
+The tool is tested on Ubuntu 24.04 with GNOME.
 
 ## Installation
 
@@ -29,7 +38,8 @@ chrome-profile-router install
 ```
 
 `--system-site-packages` lets the tool use the GTK bindings of your system.
-The second command makes the tool your default browser.
+The second command makes the tool your default browser. To install a fixed
+version, add its tag to the address, for example `@v1.0.0`.
 
 To remove it:
 
@@ -62,16 +72,26 @@ profile = "Personal"
 ```
 
 - The first rule that matches wins.
-- A rule matches when one of its texts is anywhere in the address. Upper and
-  lower case are the same.
+- A rule matches when one of its texts is anywhere in the address, not only
+  in the domain. So `youtube.com` also matches
+  `https://example.com/search?q=youtube.com`. Use a longer text, such as
+  `https://work.example.com/`, when that matters.
+- Upper and lower case are the same.
 - `profile` is the profile name that Chrome shows. The directory name, such as
   `Profile 1`, works too.
 
-Test your rules without opening anything:
+To test your rules without opening anything, use `check` from the table below.
 
-```bash
-chrome-profile-router check https://work.example.com/page
-```
+## Commands
+
+| Command | Result |
+|---|---|
+| `chrome-profile-router install` | Makes the tool the default browser. Creates the configuration file and the dock icon. |
+| `chrome-profile-router uninstall` | Restores the previous default browser. Keeps the configuration file. |
+| `chrome-profile-router profiles` | Lists your Chrome profiles, with name and directory |
+| `chrome-profile-router check URL...` | Shows where each link goes. Opens nothing. |
+| `chrome-profile-router URL...` | Opens the links. The desktop uses this command. |
+| `chrome-profile-router --version` | Shows the version |
 
 ## The window
 
@@ -84,6 +104,26 @@ chrome-profile-router check https://work.example.com/page
 The dock icon has one part per profile. Run `chrome-profile-router install`
 again to redraw it after you change a profile.
 
+## Known limits
+
+- It finds only Google Chrome from Google's own package. It does not support
+  Chromium, Chrome Beta, Brave, or Chrome from Flatpak or Snap.
+- It works on Linux only.
+- On GNOME with Wayland, a program cannot keep its window on top. The window
+  opens on top, but another window can cover it.
+
+## If something goes wrong
+
+The tool never drops a link. If it has a problem, Chrome opens the link in
+the profile that you used last.
+
+| Problem | What to do |
+|---|---|
+| A link opens in the wrong profile | Run `chrome-profile-router check` with the link. It shows the profile that your rules give. |
+| No window appears for a link without a rule | Run `chrome-profile-router https://example.com` in a terminal. It prints the error. |
+| `install` says that the chooser window cannot load | Install the packages from "Requirements". Then install the tool again with `pipx install --force --system-site-packages`. |
+| The dock icon is old or generic | Run `chrome-profile-router install` again. If it does not help, log out and in. |
+
 ## Development
 
 Available tasks (requires [Taskfile](https://taskfile.dev/)):
@@ -94,6 +134,11 @@ Available tasks (requires [Taskfile](https://taskfile.dev/)):
 - `task test-window` - Run the tests, and also open the real window for a moment
 - `task install` - Install the package locally
 
+To save a picture of the window, set `CHROME_PROFILE_ROUTER_SNAPSHOT` to a
+file name and open a link that has no rule.
+
 ## Licence
 
 [MIT](LICENSE)
+
+This project is not affiliated with Google. Chrome is a trademark of Google LLC.
