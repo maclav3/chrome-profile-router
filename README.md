@@ -8,6 +8,11 @@ It finds your Chrome profiles each time it starts. You write the rules in a
 local file. If it cannot read the profiles, for example after a Chrome update,
 it opens the link in the profile that you used last.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/chooser-dark.png">
+  <img alt="The window asks which profile should open the link" src="docs/chooser.png">
+</picture>
+
 ## Requirements
 
 - Linux with a desktop that uses `xdg-settings`. It is tested on GNOME.
