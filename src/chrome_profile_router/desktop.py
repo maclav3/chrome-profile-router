@@ -44,13 +44,15 @@ def uninstall() -> str:
 
 
 def launcher(program: Path, icon: Path) -> str:
+    # xdg-settings cannot read quotes here, so use them only for a path with spaces.
+    command = f'"{program}"' if " " in str(program) else str(program)
     return f"""\
 [Desktop Entry]
 Version=1.0
 Type=Application
 Name=Chrome Profile Router
 Comment=Opens each link in the Chrome profile that its address calls for
-Exec="{program}" %U
+Exec={command} %U
 Icon={icon}
 Terminal=false
 NoDisplay=true
