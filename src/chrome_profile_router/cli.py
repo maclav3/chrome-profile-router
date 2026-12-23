@@ -59,7 +59,13 @@ def run(arguments: Sequence[str]) -> int:
 
 
 def _open(urls: Sequence[str]) -> None:
-    profiles = discover(paths.chrome_data())
+    try:
+        profiles = discover(paths.chrome_data())
+    except ProfilesError as error:
+        # A Chrome update can change its files. Links must still open.
+        print(f"chrome-profile-router: {error}", file=sys.stderr)
+        chrome.open_urls(None, urls)
+        return
     problems: list[str] = []
     try:
         settings = config.load(paths.config_file())

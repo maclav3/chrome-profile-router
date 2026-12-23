@@ -46,11 +46,15 @@ def discover(chrome_data: Path) -> list[Profile]:
     try:
         state = json.loads(source.read_text(encoding="utf-8"))["profile"]
         cache: dict[str, dict[str, Any]] = state["info_cache"]
-    except (OSError, ValueError, KeyError) as error:
+        order = [d for d in state.get("profiles_order", []) if d in cache]
+        order += [d for d in cache if d not in order]
+        profiles = [_profile(chrome_data, directory, cache[directory]) for directory in order]
+    # The file is internal to Chrome, so its structure can change at any time.
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         raise ProfilesError(f"Cannot read the Chrome profiles from {source}") from error
-    order = [d for d in state.get("profiles_order", []) if d in cache]
-    order += [d for d in cache if d not in order]
-    return [_profile(chrome_data, directory, cache[directory]) for directory in order]
+    if not profiles:
+        raise ProfilesError(f"Cannot read the Chrome profiles from {source}: the list is empty")
+    return profiles
 
 
 def find(profiles: Sequence[Profile], wanted: str) -> Profile | None:

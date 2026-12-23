@@ -72,6 +72,16 @@ def test_config_mistake_is_shown_in_the_window(
     assert opened == [("Work", ["https://other.test"])]
 
 
+@pytest.mark.parametrize("urls", [["https://work.test", "https://other.test"], []])
+def test_unreadable_profiles_open_plain_chrome(
+    opened: Opened, chrome_data: Path, capsys: pytest.CaptureFixture[str], urls: list[str]
+) -> None:
+    (chrome_data / "Local State").write_text("a new format")
+    assert cli.run(urls) == 0
+    assert opened == [(None, urls)]
+    assert "Cannot read the Chrome profiles" in capsys.readouterr().err
+
+
 def test_without_links_chrome_just_starts(opened: Opened) -> None:
     cli.run([])
     assert opened == [(None, [])]

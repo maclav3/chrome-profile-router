@@ -5,7 +5,8 @@ each link in the profile that its address calls for. When no rule matches, a
 small window asks you, with the picture of each profile.
 
 It finds your Chrome profiles each time it starts. You write the rules in a
-local file.
+local file. If it cannot read the profiles, for example after a Chrome update,
+it opens the link in the profile that you used last.
 
 ## Requirements
 
