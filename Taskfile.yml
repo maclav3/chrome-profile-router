@@ -1,0 +1,35 @@
+version: "3"
+
+tasks:
+  venv:
+    desc: Create the venv with the dev tools
+    cmds:
+      - python3 -m venv --system-site-packages .venv
+      - .venv/bin/pip install -e ".[dev]"
+    status:
+      - test -x .venv/bin/ruff
+
+  fmt:
+    desc: Format code
+    deps: [venv]
+    cmds:
+      - .venv/bin/ruff check --fix .
+      - .venv/bin/ruff format .
+
+  lint:
+    desc: Lint code
+    deps: [venv]
+    cmds:
+      - .venv/bin/ruff check .
+      - .venv/bin/ruff format --check .
+
+  test:
+    desc: Run the tests
+    deps: [venv]
+    cmds:
+      - .venv/bin/pytest
+
+  install:
+    desc: Install the package locally
+    cmds:
+      - pipx install --force --system-site-packages .
