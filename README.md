@@ -63,19 +63,25 @@ order = ["Work", "Personal"]
 # default = "Personal"
 
 [[rules]]
-match = ["work.example.com", "localhost:8000"]
-profile = "Work"
+domain = ["youtube.com", "youtu.be"]
+profile = "Personal"
 
 [[rules]]
-match = "youtube.com"
-profile = "Personal"
+domain = "work.example.com"
+match = ["localhost:8000", "intranet"]
+profile = "Work"
 ```
 
+A rule has a `domain`, a `match`, or both. Each can be one text or a list.
+
+| Setting | Matches | Example |
+|---|---|---|
+| `domain` | That site and its subdomains | `youtube.com` matches `www.youtube.com/watch`, but not `example.com/?q=youtube.com` |
+| `match` | A text anywhere in the address | `intranet` matches `https://example.com/intranet/page` |
+
 - The first rule that matches wins.
-- A rule matches when one of its texts is anywhere in the address, not only
-  in the domain. So `youtube.com` also matches
-  `https://example.com/search?q=youtube.com`. Use a longer text, such as
-  `https://work.example.com/`, when that matters.
+- A rule with both settings matches when one of them matches.
+- Write a `domain` without `https://`, port or path. For a port, use `match`.
 - Upper and lower case are the same.
 - `profile` is the profile name that Chrome shows. The directory name, such as
   `Profile 1`, works too.

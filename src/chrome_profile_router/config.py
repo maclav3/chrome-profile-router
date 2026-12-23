@@ -6,18 +6,23 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 
 class ConfigError(Exception):
     """The configuration file has a mistake that the user must fix."""
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class Rule:
-    match: tuple[str, ...]
     profile: str
+    domain: tuple[str, ...] = ()  # the site and its subdomains, in lower case
+    match: tuple[str, ...] = ()  # a text anywhere in the address
 
     def matches(self, url: str) -> bool:
+        host = _host(url)
+        if any(host == domain or host.endswith(f".{domain}") for domain in self.domain):
+            return True
         address = url.casefold()
         return any(text.casefold() in address for text in self.match)
 
@@ -57,15 +62,42 @@ def parse(data: dict[str, Any]) -> Config:
 
 
 def _rule(number: int, data: Any) -> Rule:
-    if not isinstance(data, dict) or data.keys() != {"match", "profile"}:
-        raise ConfigError(f"Rule {number} must have exactly: match, profile")
-    if not isinstance(data["profile"], str):
+    if not isinstance(data, dict):
+        raise ConfigError(f"Rule {number} must be written as [[rules]]")
+    if unknown := data.keys() - {"domain", "match", "profile"}:
+        raise ConfigError(f"Rule {number}: unknown setting: {', '.join(sorted(unknown))}")
+    if not isinstance(data.get("profile"), str):
         raise ConfigError(f"Rule {number}: profile must be a profile name")
-    match = _texts(data["match"], f"Rule {number}: match")
+    if "domain" not in data and "match" not in data:
+        raise ConfigError(f"Rule {number} must have a domain or a match")
+    match = _texts(data.get("match", []), f"Rule {number}: match")
     # An empty text is part of every address, so it would catch every link.
-    if not match or not all(match):
+    if "match" in data and not (match and all(match)):
         raise ConfigError(f"Rule {number}: match must not be empty")
-    return Rule(match, data["profile"])
+    domains = _texts(data.get("domain", []), f"Rule {number}: domain")
+    if "domain" in data and not domains:
+        raise ConfigError(f"Rule {number}: domain must not be empty")
+    domain = tuple(_domain(number, name) for name in domains)
+    return Rule(profile=data["profile"], domain=domain, match=match)
+
+
+def _domain(number: int, text: str) -> str:
+    name = text.strip(".").casefold()
+    if not name or any(character in name for character in "/:*?#@ "):
+        raise ConfigError(
+            f'Rule {number}: domain must be a name such as "example.com", '
+            f"without https://, port or path: {text!r}"
+        )
+    return name
+
+
+def _host(url: str) -> str:
+    """Return the host of an address in lower case, or an empty text."""
+    try:
+        parts = urlsplit(url if "://" in url else f"//{url}")
+        return (parts.hostname or "").rstrip(".")
+    except ValueError:
+        return ""
 
 
 def _texts(value: Any, label: str) -> tuple[str, ...]:
@@ -88,9 +120,13 @@ def starter(profile_names: Sequence[str]) -> str:
 # Where a link goes when no rule matches. Leave it out to be asked.
 # default = {example}
 
-# The first rule that matches wins. A rule matches when one of its texts is
-# anywhere in the address. Upper and lower case are the same.
+# The first rule that matches wins. Upper and lower case are the same.
+# domain: a site and its subdomains. match: a text anywhere in the address.
 # [[rules]]
-# match = ["example.com", "localhost:8000"]
+# domain = ["example.com", "example.org"]
+# profile = {example}
+
+# [[rules]]
+# match = "localhost:8000"
 # profile = {example}
 """
