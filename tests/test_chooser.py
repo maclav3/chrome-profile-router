@@ -24,3 +24,15 @@ def test_window_opens_and_closes_without_a_choice(tmp_path: Path) -> None:
     chooser = Chooser(["https://other.test"], PROFILES, tmp_path / "cache", ["A problem"])
     assert chooser.ask(snapshot=picture) is None
     assert picture.stat().st_size > 1000
+
+
+@pytest.mark.usefixtures("window")
+def test_error_while_the_window_opens_is_raised(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail(*_: object) -> None:
+        raise RuntimeError("cannot draw")
+
+    monkeypatch.setattr(Chooser, "_body", fail)
+    with pytest.raises(RuntimeError, match="cannot draw"):
+        Chooser(["https://other.test"], PROFILES, tmp_path / "cache").ask()

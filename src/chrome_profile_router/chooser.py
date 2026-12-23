@@ -13,6 +13,9 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 from . import APP_ID, icons  # noqa: E402
 from .profiles import Profile  # noqa: E402
 
+if not hasattr(Adw, "ToolbarView"):
+    raise ImportError("libadwaita 1.4 or newer is needed")
+
 AVATAR_PIXELS = 96
 MAX_PER_ROW = 5
 NAME_CHARACTERS = 14
@@ -31,6 +34,7 @@ class Chooser:
         self.cache = cache
         self.problems = problems
         self.picked: Profile | None = None
+        self.failure: Exception | None = None
 
     def ask(self, snapshot: Path | None = None) -> Profile | None:
         """Show the window and return the choice, or None when cancelled.
@@ -39,9 +43,19 @@ class Chooser:
         """
         # The ID equals the launcher's file name, so the dock shows its icon.
         app = Adw.Application(application_id=APP_ID, flags=Gio.ApplicationFlags.NON_UNIQUE)
-        app.connect("activate", self._show, snapshot)
+        app.connect("activate", self._on_activate, snapshot)
         app.run([])  # no arguments, so GTK does not read the links as options
+        if self.failure:
+            raise self.failure
         return self.picked
+
+    def _on_activate(self, app: Adw.Application, snapshot: Path | None) -> None:
+        # GTK ignores an error in a callback and then waits forever. Stop, and let ask raise it.
+        try:
+            self._show(app, snapshot)
+        except Exception as error:
+            self.failure = error
+            app.quit()
 
     def _show(self, app: Adw.Application, snapshot: Path | None) -> None:
         self.window = Adw.ApplicationWindow(

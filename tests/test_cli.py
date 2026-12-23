@@ -82,6 +82,24 @@ def test_unreadable_profiles_open_plain_chrome(
     assert "Cannot read the Chrome profiles" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize(
+    ("broken", "error"),
+    [
+        pytest.param("_ask", ImportError("No module named 'gi'"), id="window_cannot_open"),
+        pytest.param("make_plan", RuntimeError("a bug"), id="unexpected_error"),
+    ],
+)
+def test_a_failure_never_loses_the_link(
+    opened: Opened, monkeypatch: pytest.MonkeyPatch, broken: str, error: Exception
+) -> None:
+    def fail(*_: object) -> None:
+        raise error
+
+    monkeypatch.setattr(cli, broken, fail)
+    assert cli.run(["https://other.test"]) == 0
+    assert opened == [(None, ["https://other.test"])]
+
+
 def test_without_links_chrome_just_starts(opened: Opened) -> None:
     cli.run([])
     assert opened == [(None, [])]

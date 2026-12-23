@@ -3,6 +3,7 @@
 import os
 import subprocess
 import sys
+import traceback
 from collections.abc import Sequence
 from importlib.metadata import version
 from pathlib import Path
@@ -60,12 +61,19 @@ def run(arguments: Sequence[str]) -> int:
 
 def _open(urls: Sequence[str]) -> None:
     try:
-        profiles = discover(paths.chrome_data())
-    except ProfilesError as error:
-        # A Chrome update can change its files. Links must still open.
-        print(f"chrome-profile-router: {error}", file=sys.stderr)
-        chrome.open_urls(None, urls)
-        return
+        targets = _targets(urls)
+    except Exception:
+        # The desktop hides our output, so a failure must never lose a clicked link.
+        traceback.print_exc()
+        print("chrome-profile-router: Chrome opens the links in its last profile", file=sys.stderr)
+        targets = {None: list(urls)}
+    for profile, links in targets.items():
+        chrome.open_urls(profile, links)
+
+
+def _targets(urls: Sequence[str]) -> dict[Profile | None, list[str]]:
+    """Decide which profile opens which links. None is the profile used last."""
+    profiles = discover(paths.chrome_data())
     problems: list[str] = []
     try:
         settings = config.load(paths.config_file())
@@ -75,16 +83,14 @@ def _open(urls: Sequence[str]) -> None:
         problems.append(str(error))
 
     if not urls:
-        chrome.open_urls(find(profiles, settings.default) if settings.default else None, [])
-        return
+        return {find(profiles, settings.default) if settings.default else None: []}
 
     plan = make_plan(urls, settings, profiles)
     if plan.undecided:
         choice = _ask(plan.undecided, in_order(profiles, settings.order), problems + plan.problems)
         if choice:
             plan.add(choice, plan.undecided)
-    for profile, links in plan.by_profile.items():
-        chrome.open_urls(profile, links)
+    return {**plan.by_profile}
 
 
 def _ask(
