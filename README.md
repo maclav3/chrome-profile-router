@@ -92,3 +92,7 @@ Available tasks (requires [Taskfile](https://taskfile.dev/)):
 - `task lint` - Lint code
 - `task test` - Run the tests
 - `task install` - Install the package locally
+
+## Licence
+
+[MIT](LICENSE)

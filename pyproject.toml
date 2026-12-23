@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,6 +8,8 @@ version = "0.1.0"
 authors = [{ name = "maclav3" }]
 description = "Open each link in the Chrome profile that its address calls for."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 classifiers = [
     "Programming Language :: Python :: 3",
@@ -16,6 +18,10 @@ classifiers = [
 ]
 # PyGObject comes from the system packages, see README.md.
 dependencies = ["Pillow>=10.1"]
+
+[project.urls]
+Homepage = "https://github.com/maclav3/chrome-profile-router"
+Issues = "https://github.com/maclav3/chrome-profile-router/issues"
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff"]
