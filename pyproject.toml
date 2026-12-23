@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "chrome-profile-router"
-version = "0.1.0"
+version = "1.0.0"
 authors = [{ name = "maclav3" }]
 description = "Open each link in the Chrome profile that its address calls for."
 readme = "README.md"
